@@ -35,7 +35,7 @@ stellar-signcheck check <tx.xdr.b64> \
 - name: Verify unsigned Stellar XDR
   uses: StellarSigncheck/signcheck-action@v0.1.0
   with:
-    xdr: path/to/tx.xdr.b64
+    xdr-path: path/to/tx.xdr.b64
     policy-pack: treasury-strict-testnet
     network: testnet
 ```
