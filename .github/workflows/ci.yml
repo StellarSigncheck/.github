@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  hygiene:
+    name: Profile Hygiene and SVG Validation
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Verify required files exist and are non-empty
+        run: |
+          set -euo pipefail
+          for f in profile/README.md SECURITY.md assets/logo.svg; do
+            test -s "$f"
+          done
+
+      - name: Check zero em dashes
+        run: |
+          set -euo pipefail
+          if grep -rn $'\xe2\x80\x94' profile/ SECURITY.md assets/ .github/; then
+            echo "Em dash found in repository files"
+            exit 1
+          fi
+
+      - name: Validate SVG XML
+        run: |
+          set -euo pipefail
+          python3 -c 'import xml.etree.ElementTree as ET; ET.parse("assets/logo.svg"); print("SVG_XML_VALID")'
+
+      - name: Verify v0.1.0 repository links in profile README
+        run: |
+          set -euo pipefail
+          grep -Fq "https://github.com/StellarSigncheck/signcheck" profile/README.md
+          grep -Fq "https://github.com/StellarSigncheck/signcheck/releases/tag/v0.1.0" profile/README.md
+          grep -Fq "https://github.com/StellarSigncheck/signcheck-packs" profile/README.md
+          grep -Fq "https://github.com/StellarSigncheck/signcheck-packs/releases/tag/v0.1.0" profile/README.md
+          grep -Fq "https://github.com/StellarSigncheck/signcheck-action" profile/README.md
+          grep -Fq "https://github.com/StellarSigncheck/signcheck-action/releases/tag/v0.1.0" profile/README.md
