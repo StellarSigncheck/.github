@@ -37,12 +37,12 @@ jobs:
           set -euo pipefail
           python3 -c 'import xml.etree.ElementTree as ET; ET.parse("assets/logo.svg"); print("SVG_XML_VALID")'
 
-      - name: Verify v0.2.0 repository links in profile README
+      - name: Verify v0.3.0 repository links in profile README
         run: |
           set -euo pipefail
           grep -Fq "https://github.com/StellarSigncheck/signcheck" profile/README.md
-          grep -Fq "https://github.com/StellarSigncheck/signcheck/releases/tag/v0.2.0" profile/README.md
+          grep -Fq "https://github.com/StellarSigncheck/signcheck/releases/tag/v0.3.0" profile/README.md
           grep -Fq "https://github.com/StellarSigncheck/signcheck-packs" profile/README.md
-          grep -Fq "https://github.com/StellarSigncheck/signcheck-packs/releases/tag/v0.2.0" profile/README.md
+          grep -Fq "https://github.com/StellarSigncheck/signcheck-packs/releases/tag/v0.3.0" profile/README.md
           grep -Fq "https://github.com/StellarSigncheck/signcheck-action" profile/README.md
-          grep -Fq "https://github.com/StellarSigncheck/signcheck-action/releases/tag/v0.2.0" profile/README.md
+          grep -Fq "https://github.com/StellarSigncheck/signcheck-action/releases/tag/v0.3.0" profile/README.md

@@ -10,19 +10,21 @@
 
 ---
 
-## Repositories (`v0.2.0`)
+## Repositories (`v0.3.0`)
 
 | Repository | Release | Role |
 | :--- | :---: | :--- |
-| [StellarSigncheck/signcheck](https://github.com/StellarSigncheck/signcheck) | [v0.2.0](https://github.com/StellarSigncheck/signcheck/releases/tag/v0.2.0) | Rust CLI (`stellar-signcheck`) with TOML v1 policy engine, offline structural `diff` command, isolated opt-in read-only `--rpc-url` enrichment (`crates/signcheck-rpc`) for CAP-85 Wasm hash resolution and `SetOptions` hydration, 4 target binaries, `SHA256SUMS`, CycloneDX 1.5 SBOM, and 4 `cargo-fuzz` targets. |
-| [StellarSigncheck/signcheck-packs](https://github.com/StellarSigncheck/signcheck-packs) | [v0.2.0](https://github.com/StellarSigncheck/signcheck-packs/releases/tag/v0.2.0) | 6 curated TOML v1 policy packs (`treasury-strict`, `treasury-strict-mainnet`, `treasury-strict-testnet`, `soroban-defi-standard`, `soroban-cap85-governed`, `ci-release-gate`), SHA-256 `manifest.json` index, and deterministic offline `diff` regression fixture pairs verified against `stellar-signcheck 0.2.0`. |
-| [StellarSigncheck/signcheck-action](https://github.com/StellarSigncheck/signcheck-action) | [v0.2.0](https://github.com/StellarSigncheck/signcheck-action/releases/tag/v0.2.0) | Composite GitHub Action pinning `stellar-signcheck v0.2.0` binaries (4 targets) and `signcheck-packs v0.2.0` packs (6 packs) via hardcoded SHA-256 digests, supporting `mode: check`, offline `mode: diff`, env-scoped opt-in `rpc-url` with masked `SIGNCHECK_RPC_HEADER`, and SARIF 2.1.0 Code Scanning upload on Linux and macOS runners. |
+| [StellarSigncheck/signcheck](https://github.com/StellarSigncheck/signcheck) | [v0.3.0](https://github.com/StellarSigncheck/signcheck/releases/tag/v0.3.0) | Rust CLI (`stellar-signcheck`) with `inspect`, `check`, `diff` (including `--format sarif`, `SC-DIFF-001..004`), `policy validate`, and `policy explain`; Protocol 30 offline rules (`soroban_resources`, `soroban_state_lifecycle`, `classic_issuer_controls`); isolated opt-in read-only `--rpc-url` enrichment (`crates/signcheck-rpc`) for CAP-85 and invoked contract-instance Wasm hashes (`[rules.soroban_contract_wasm]`); 4 target binaries, `SHA256SUMS`, CycloneDX 1.5 SBOM, and SLSA build provenance attestations. |
+| [StellarSigncheck/signcheck-packs](https://github.com/StellarSigncheck/signcheck-packs) | [v0.3.0](https://github.com/StellarSigncheck/signcheck-packs/releases/tag/v0.3.0) | 8 curated TOML v1 policy packs (`treasury-strict`, `treasury-strict-mainnet`, `treasury-strict-testnet`, `soroban-defi-standard`, `soroban-cap85-governed`, `soroban-upgrade-governed`, `classic-issuer-strict`, `ci-release-gate`), SHA-256 `manifest.json` index, synthetic Protocol 30 fixtures, and offline `policy validate`, `policy explain`, and `diff --format sarif` verification against `stellar-signcheck 0.3.0`. |
+| [StellarSigncheck/signcheck-action](https://github.com/StellarSigncheck/signcheck-action) | [v0.3.0](https://github.com/StellarSigncheck/signcheck-action/releases/tag/v0.3.0) (`@v0`) | Composite GitHub Action pinning `stellar-signcheck v0.3.0` binaries (4 targets) and `signcheck-packs v0.3.0` packs (8 packs) via hardcoded SHA-256 digests, supporting `mode: check` and `mode: diff` SARIF 2.1.0 Code Scanning upload, env-scoped opt-in `rpc-url` with masked `SIGNCHECK_RPC_HEADER` and Step Summary reporting, and verified E2E across `ubuntu-latest`, `ubuntu-24.04-arm`, and `macos-latest`. |
 
 ## Quick Start
 
-### CLI Verification and Offline Diff
+### CLI Verification, Policy Diagnostics, and Offline Diff
 
 ```bash
+stellar-signcheck policy validate packs/soroban-upgrade-governed/policy.toml --format json
+
 stellar-signcheck check <tx.xdr.b64> \
   --policy packs/treasury-strict-testnet/policy.toml \
   --network testnet \
@@ -31,14 +33,14 @@ stellar-signcheck check <tx.xdr.b64> \
 stellar-signcheck diff <baseline.xdr.b64> <candidate.xdr.b64> \
   --ignore-sequence \
   --fail-on-escalation \
-  --format human
+  --format sarif
 ```
 
 ### GitHub Actions Gate
 
 ```yaml
 - name: Verify unsigned Stellar XDR
-  uses: StellarSigncheck/signcheck-action@v0.2.0
+  uses: StellarSigncheck/signcheck-action@v0.3.0
   with:
     xdr-path: path/to/tx.xdr.b64
     policy-pack: treasury-strict-testnet
@@ -49,5 +51,5 @@ stellar-signcheck diff <baseline.xdr.b64> <candidate.xdr.b64> \
 
 - **Offline-first and read-only by default:** Never requests, parses, or stores Stellar secret keys (`S...`), and never signs or submits transactions. Core crates (`signcheck-xdr`, `signcheck-policy`, `signcheck-report`) contain zero HTTP, TLS, or async dependencies.
 - **Fail-closed network pinning:** Network-pinned packs fail closed (`exit 3` when network context is omitted, `exit 2` / `SC-POLICY-001` on network mismatch).
-- **CAP-85 resolution boundary:** Offline checks fail closed (`SC-CAP85-001`) on CAP-85 external executable references. Opt-in `--rpc-url` resolves Wasm hashes against a user-supplied Soroban RPC endpoint, subject to the inherent on-chain mutability window between inspection and execution.
-- **Verified artifacts and runner scope:** All release binaries and curated policy packs are verified against published SHA-256 checksums. `signcheck-action` supports Linux and macOS runners.
+- **CAP-85 and contract-instance Wasm resolution boundary:** Offline checks fail closed (`SC-CAP85-001`, `SC-SOROBAN-WASM-004`) when external executable or contract-instance Wasm hashes cannot be resolved. Opt-in `--rpc-url` resolves hashes against a user-supplied Soroban RPC endpoint, subject to the inherent on-chain mutability window (TOCTOU boundary) between `resolved_at_ledger` and execution.
+- **Verified artifacts and runner scope:** All release binaries and curated policy packs are verified against published SHA-256 checksums, and `signcheck v0.3.0` release artifacts carry GitHub SLSA build provenance attestations (`actions/attest`). `signcheck-action` is verified on `ubuntu-latest`, `ubuntu-24.04-arm`, and `macos-latest`.
